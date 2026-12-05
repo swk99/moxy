@@ -55,6 +55,7 @@ func run(ctx context.Context, args []string) error {
 		return inspectDevice(ctx, args[0])
 	case "print":
 		o := printOptions{}
+		fs.StringVar(&o.protocol, "protocol", "cat", "cat, escpos, or yhk (experimental ESC/POS with YHK start)")
 		fs.StringVar(&o.address, "address", "", "printer address from scan; otherwise find exact name")
 		fs.StringVar(&o.name, "name", "MoxiPrinter", "exact advertised name when no address supplied")
 		fs.StringVar(&o.service, "service", "ae30", "service UUID (16-bit or full)")

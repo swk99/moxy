@@ -34,6 +34,7 @@ var latticeStart = []byte{0xaa, 0x55, 0x17, 0x38, 0x44, 0x5f, 0x5f, 0x5f, 0x44, 
 var latticeEnd = []byte{0xaa, 0x55, 0x17, 0, 0, 0, 0, 0, 0, 0, 0x17}
 
 type printOptions struct {
+	protocol                                           string
 	address, name, service, write, notify, order, mode string
 	width, energy, quality, speed, feed, chunk         int
 	delay                                              time.Duration
@@ -41,6 +42,9 @@ type printOptions struct {
 }
 
 func (o printOptions) validate() error {
+	if o.protocol != "cat" && o.protocol != "escpos" && o.protocol != "yhk" {
+		return fmt.Errorf("protocol must be cat, escpos, or yhk")
+	}
 	if o.width < 8 || o.width > 576 || o.width%8 != 0 {
 		return fmt.Errorf("width must be a multiple of 8 from 8 to 576")
 	}
@@ -83,6 +87,9 @@ func sleepContext(ctx context.Context, d time.Duration) error {
 }
 
 func sendJob(rows [][]byte, o printOptions, send func([]byte) error) error {
+	if o.protocol == "escpos" || o.protocol == "yhk" {
+		return sendESCJob(rows, o, send)
+	}
 	for _, c := range []struct {
 		cmd  byte
 		data []byte
@@ -100,4 +107,32 @@ func sendJob(rows [][]byte, o printOptions, send func([]byte) error) error {
 		return err
 	}
 	return send(packet(0xa1, le16(o.feed)))
+}
+
+// sendESCJob emits raw ESC/POS commands, without cat-protocol framing or CRC.
+func sendESCJob(rows [][]byte, o printOptions, send func([]byte) error) error {
+	if err := send([]byte{0x1b, 0x40}); err != nil {
+		return err
+	}
+	if o.protocol == "yhk" {
+		if err := send([]byte{0x1d, 0x49, 0xf0, 0x19}); err != nil {
+			return err
+		}
+	}
+	for i, row := range rows {
+		p := []byte{0x1d, 0x76, 0x30, 0, byte(len(row)), byte(len(row) >> 8), 1, 0}
+		p = append(p, row...)
+		if err := send(p); err != nil {
+			return fmt.Errorf("row %d: %w", i, err)
+		}
+	}
+	// Blank raster rows provide feed in dots without assuming line spacing.
+	blank := make([]byte, o.width/8)
+	for i := 0; i < o.feed; i++ {
+		p := append([]byte{0x1d, 0x76, 0x30, 0, byte(len(blank)), byte(len(blank) >> 8), 1, 0}, blank...)
+		if err := send(p); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -12,6 +12,9 @@ import (
 )
 
 func printPNG(ctx context.Context, path string, o printOptions) error {
+	if o.protocol != "cat" {
+		fmt.Fprintln(os.Stderr, "Experimental", o.protocol, "protocol; cat energy/quality/speed commands are not sent. Use --bit-order msb for ESC/POS.")
+	}
 	rows, err := loadPNG(path, o.width, o.dither, o.invert, o.order)
 	if err != nil {
 		return err
@@ -116,7 +119,7 @@ func printPNG(ctx context.Context, path string, o printOptions) error {
 						buffer = buffer[1:]
 						continue
 					}
-					if frame[2] == 0xae && frame[3] == 1 && n == 1 {
+					if o.protocol == "cat" && frame[2] == 0xae && frame[3] == 1 && n == 1 {
 						paused.Store(frame[6] == 0x10)
 					}
 					buffer = buffer[n+8:]
@@ -182,6 +185,9 @@ func printPNG(ctx context.Context, path string, o printOptions) error {
 			if err := sleepContext(ctx, o.delay); err != nil {
 				return err
 			}
+		}
+		if o.protocol != "cat" && (len(data) == 2 || len(data) == 4) {
+			return sleepContext(ctx, 300*time.Millisecond)
 		}
 		return nil
 	}

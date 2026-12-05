@@ -63,6 +63,14 @@ UUIDs accept four hexadecimal digits (optionally `0x`) or full 128-bit UUIDs. `-
 
 ## Protocol
 
+### Experimental ESC/POS alternative
+
+The observed MOXI unit accepted the full cat-protocol job over BLE but produced no movement or output. This does not prove its command protocol. A [WalkPrint/YHK implementation with the same service and write UUID](https://github.com/joshmcarthur/yhk-mini-printer) documents ESC/POS raster instead. Try `print-moxi-escpos.cmd` after power-cycling and disconnecting the phone. It uses `--protocol escpos --bit-order msb --chunk 56 --delay 30ms`, preserving the observed UUIDs. The 56-byte row command fits the previously reported MTU of 512; the transport still caps chunks to the current MTU minus 3.
+
+ESC/POS mode sends ESC @ followed by one GS v 0 raster command per row (MSB-first recommended, one means black). Trailing feed uses blank raster rows, so `--feed` remains in dots. It does not send cat energy, quality, speed, lattice or CRC commands. There is a 300 ms delay after initialization. Notifications are logged but no ESC/POS status decoding or flow control is implemented. No physical success is claimed until tested.
+
+If standard ESC/POS is also silent, the separate `yhk` mode adds the `1D 49 F0 19` startup sequence documented by [reneezmp/yhk-ble-printer](https://github.com/reneezmp/yhk-ble-printer). That project used a different write characteristic on its device; our helper retains the characteristic actually discovered on MOXI. Invoke `print-moxi-escpos.cmd test-pattern.png yhk` to explicitly test it after a power cycle. Neither mode is selected automatically and failed jobs are never resent automatically. `--protocol cat` remains the general CLI default.
+
 Default service AE30, write AE01, notification AE02. Frame:
 
 ```text
