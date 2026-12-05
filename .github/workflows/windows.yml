@@ -1,0 +1,23 @@
+name: Windows build and tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test ./...
+      - run: go vet ./...
+      - run: go build -trimpath -o moxy.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moxy-windows-amd64
+          path: |
+            moxy.exe
+            README.md
+            test-pattern.png
