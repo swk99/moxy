@@ -52,7 +52,7 @@ func run(ctx context.Context, args []string) error {
 		if len(args) != 1 {
 			return errors.New("usage: moxy inspect <address>")
 		}
-		return inspectDevice(args[0])
+		return inspectDevice(ctx, args[0])
 	case "print":
 		o := printOptions{}
 		fs.StringVar(&o.address, "address", "", "printer address from scan; otherwise find exact name")

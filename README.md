@@ -31,6 +31,12 @@ Inspect connects to the supplied address and discovers all services and all char
 
 ## 2. Print a short image
 
+### Observed MOXI PRINTER variant
+
+The user's on/off scan identified `MOXI PRINTER` at `00:00:00:06:19:00`, advertising AF30. A successful inspection found service `49535343-fe7d-4ae5-8fa9-9fafd205e455`, write characteristic `49535343-8841-43f4-a8d4-ecbe34729bb3`, and notify characteristic `49535343-1e4d-4bd9-ba61-23c647249616`. The helper `print-moxi.cmd` uses these observed values and accepts an optional PNG filename (default: test-pattern.png). These UUIDs establish the transport only; the cat-printer command protocol remains unverified on this variant.
+
+Connections now wait up to 30 seconds and retry a connection timeout once after a 2-second pause. No print job is automatically resent. Keep the printer awake and disconnect phone Bluetooth before retrying. Ctrl+C cancels the retry; an in-flight WinRT connection can still take up to its timeout to return.
+
 ```powershell
 .\moxy.exe print receipt.png --address AA:BB:CC:DD:EE:FF --debug
 .\moxy.exe print receipt.png --width 384 --energy 12288 --dither

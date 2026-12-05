@@ -71,7 +71,7 @@ func scanDevices(ctx context.Context, duration time.Duration) error {
 	return err
 }
 
-func connect(address string) (bt.Device, error) {
+func connect(ctx context.Context, address string) (bt.Device, error) {
 	var a bt.Address
 	mac, err := bt.ParseMAC(address)
 	if err != nil {
@@ -81,12 +81,30 @@ func connect(address string) (bt.Device, error) {
 	if err := bt.DefaultAdapter.Enable(); err != nil {
 		return bt.Device{}, err
 	}
-	fmt.Fprintln(os.Stderr, "Connecting to", address)
-	return bt.DefaultAdapter.Connect(a, bt.ConnectionParams{})
+	for attempt := 1; attempt <= 2; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return bt.Device{}, err
+		}
+		fmt.Fprintf(os.Stderr, "Connecting to %s (attempt %d/2, timeout 30s)\n", address, attempt)
+		d, connectErr := bt.DefaultAdapter.Connect(a, bt.ConnectionParams{ConnectionTimeout: bt.NewDuration(30 * time.Second)})
+		if connectErr == nil {
+			return d, nil
+		}
+		err = connectErr
+		// Retry only connection timeouts, before any print commands are sent.
+		if !strings.Contains(connectErr.Error(), "timeout on Connect") || attempt == 2 {
+			break
+		}
+		fmt.Fprintln(os.Stderr, "Connection timed out; waiting 2s before one retry. Wake the printer and disconnect WalkPrint.")
+		if err := sleepContext(ctx, 2*time.Second); err != nil {
+			return bt.Device{}, err
+		}
+	}
+	return bt.Device{}, fmt.Errorf("connect failed: %w; wake/power-cycle the printer, disconnect phone Bluetooth, and retry", err)
 }
 
-func inspectDevice(address string) error {
-	d, err := connect(address)
+func inspectDevice(ctx context.Context, address string) error {
+	d, err := connect(ctx, address)
 	if err != nil {
 		return err
 	}

@@ -3,3 +3,6 @@
 *.log
 scan.txt
 inspect.txt
+printer-off.txt
+printer-on.txt
+inspect-moxi.txt

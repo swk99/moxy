@@ -42,7 +42,7 @@ func printPNG(ctx context.Context, path string, o printOptions) error {
 			o.address = addr
 		}
 	}
-	d, err := connect(o.address)
+	d, err := connect(ctx, o.address)
 	if err != nil {
 		return err
 	}
